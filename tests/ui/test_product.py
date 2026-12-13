@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from playwright.sync_api import Page, expect
 
 from pages.catalog_page import CatalogPage
+from pages.product_page import ProductPage
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -26,11 +27,9 @@ def _open_first_catalog_product(page: Page) -> str:
     return product_name
 
 
-def _add_product_and_open_cart(page: Page) -> None:
+def _open_cart(page: Page) -> None:
     """Add the current product and open the cart from the header."""
-    logger.info("Add the product and open the cart")
-    page.locator('[data-test="add-to-cart"]').click()
-    expect(page.get_by_role("alert")).to_contain_text("Product added to shopping cart.")
+    logger.info("Open the cart")
     page.locator('[data-test="nav-cart"]').click()
     expect(page.locator('[data-test="product-title"]').first).to_be_visible()
     
@@ -48,7 +47,7 @@ def test_user_can_find_product_by_name(page: Page) -> None:
 
     expect(catalog.search_completed_locator).to_be_visible()
 
-    product_titles = catalog.product_titles_locator
+    product_titles = catalog.search_result_titles
     names = [name.strip() for name in product_titles.all_text_contents()]
     logger.info("Read %d product names from the search results", len(names))
     assert names, "Search returned no products"
@@ -63,8 +62,8 @@ def test_user_can_find_product_by_name(page: Page) -> None:
     logger.info("Open search result %r", expected_name)
     card_title.click()
 
-    detail_title = page.locator('h1[data-test="product-name"]')
-    expect(detail_title).to_have_text(expected_name)
+    product = ProductPage(page)
+    expect(product.title_product_locator).to_have_text(expected_name)
 
 
 def test_search_shows_no_results(page: Page) -> None:
@@ -111,7 +110,9 @@ def test_sort_products_by_price_desc(page: Page) -> None:
 def test_user_can_add_product_to_cart(page: Page) -> None:
     """Put the selected product in the cart with quantity one."""
     expected_name = _open_first_catalog_product(page)
-    _add_product_and_open_cart(page)
+    product = ProductPage(page)
+    product.add_product_to_cart()
+    _open_cart(page)
 
     cart_titles = page.locator('[data-test="product-title"]')
     expect(cart_titles).to_have_count(1)
@@ -124,7 +125,9 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     _open_first_catalog_product(page)
     detail_price = page.locator('[data-test="unit-price"]')
     unit_price = _parse_price(detail_price.inner_text())
-    _add_product_and_open_cart(page)
+    product = ProductPage(page)
+    product.add_product_to_cart()
+    _open_cart(page)
 
     quantity = page.locator('[data-test="product-quantity"]')
     cart_unit_price = page.locator('[data-test="product-price"]')
@@ -146,7 +149,9 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
 def test_removing_last_product_empties_cart(page: Page) -> None:
     """Show the empty-cart message after removing the only product."""
     _open_first_catalog_product(page)
-    _add_product_and_open_cart(page)
+    product = ProductPage(page)
+    product.add_product_to_cart()
+    _open_cart(page)
 
     cart_titles = page.locator('[data-test="product-title"]')
     expect(cart_titles).to_have_count(1)
@@ -164,11 +169,13 @@ def test_removing_last_product_empties_cart(page: Page) -> None:
 def test_cart_keeps_product_after_reload(page: Page) -> None:
     """Verifying that an item does not disappear from
     the cart after the page is reloaded"""
-    product = _open_first_catalog_product(page)
-    _add_product_and_open_cart(page)
+    product_name = _open_first_catalog_product(page)
+    product = ProductPage(page)
+    product.add_product_to_cart()
+    _open_cart(page)
     
     page.reload()
     cart_titles = page.locator('[data-test="product-title"]')
     expect(cart_titles).to_have_count(1)
-    expect(cart_titles).to_have_text(product)
+    expect(cart_titles).to_have_text(product_name)
     expect(page.locator('[data-test="product-quantity"]')).to_have_value("1")

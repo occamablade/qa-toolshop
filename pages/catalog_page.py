@@ -12,8 +12,9 @@ class CatalogPage:
         self.product_titles_locator = page.locator('[data-test="product-name"]')
         self.reset_search_locator = page.locator('[data-test="search-reset"]')
         self.search_completed_locator = page.locator('[data-test="search_completed"]')
-        self.add_product_to_cart_locator = page.locator('[data-test="add-to-cart"]')
-        self.cart_item_locator = page.locator('[data-test="nav-cart"]')
+        self.search_result_titles = self.search_completed_locator.locator(
+            '[data-test="product-name"]'
+        )
     
     def open(self, base_url: str) -> None:
         """Open the catalog."""
