@@ -110,10 +110,9 @@ def test_user_can_add_product_to_cart(page: Page) -> None:
     cart = CartPage(page)
     cart.open_cart()
 
-    cart_titles = page.locator('[data-test="product-title"]')
-    expect(cart_titles).to_have_count(1)
-    expect(cart_titles).to_have_text(expected_name)
-    expect(page.locator('[data-test="product-quantity"]')).to_have_value("1")
+    expect(cart.product_titles_locator).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_text(expected_name)
+    expect(cart.product_quantity_locator).to_have_value("1")
 
 
 def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
@@ -128,9 +127,9 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     cart = CartPage(page)
     cart.open_cart()
 
-    quantity = page.locator('[data-test="product-quantity"]')
-    cart_unit_price = page.locator('[data-test="product-price"]')
-    line_total = page.locator('[data-test="line-price"]')
+    quantity = cart.product_quantity_locator
+    cart_unit_price = cart.product_price_locator
+    line_total = cart.line_price_locator
 
     expect(quantity).to_have_value("1")
     expect(cart_unit_price).to_have_text(f"${unit_price:,.2f}")
@@ -155,13 +154,12 @@ def test_removing_last_product_empties_cart(page: Page) -> None:
     cart = CartPage(page)
     cart.open_cart()
 
-    cart_titles = page.locator('[data-test="product-title"]')
-    expect(cart_titles).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_count(1)
 
     logger.info("Remove the only product from the cart")
     page.locator("app-cart tbody a.btn-danger").click()
 
-    expect(cart_titles).to_have_count(0)
+    expect(cart.product_titles_locator).to_have_count(0)
     empty_cart = page.get_by_text(
         "The cart is empty. Nothing to display.", exact=True
     )
@@ -180,7 +178,6 @@ def test_cart_keeps_product_after_reload(page: Page) -> None:
     cart.open_cart()
     
     page.reload()
-    cart_titles = page.locator('[data-test="product-title"]')
-    expect(cart_titles).to_have_count(1)
-    expect(cart_titles).to_have_text(product_name)
-    expect(page.locator('[data-test="product-quantity"]')).to_have_value("1")
+    expect(cart.product_titles_locator).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_text(product_name)
+    expect(cart.product_quantity_locator).to_have_value("1")
