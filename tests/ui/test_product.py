@@ -16,16 +16,6 @@ logger = logging.getLogger(__name__)
 
 SEARCH_TERM = "Pliers"
 MISSING_PRODUCT_QUERY = "zzzz-no-such-product"
-
-
-# def _open_first_catalog_product(page: Page) -> str:
-#     """Open the first product in the test catalog and return its name."""
-#     page.goto(os.environ["BASE_URL_UI"])
-#     card_title = page.locator('[data-test="product-name"]').first
-#     product_name = card_title.inner_text().strip()
-#     logger.info("Open product %r", product_name)
-#     card_title.click()
-#     return product_name
    
 
 def _parse_price(text: str) -> Decimal:
@@ -121,11 +111,9 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     catalog.open(os.environ["BASE_URL_UI"])
     catalog.open_first_product()
     
-    detail_price = page.locator('[data-test="unit-price"]')
-    unit_price = _parse_price(detail_price.inner_text())
-    
     product = ProductPage(page)
     product.add_product_to_cart()
+    unit_price = _parse_price(product.unit_price_locator.inner_text())
     
     cart = CartPage(page)
     cart.open_cart()
