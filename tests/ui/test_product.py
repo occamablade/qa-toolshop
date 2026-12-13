@@ -7,6 +7,7 @@ from decimal import Decimal
 from dotenv import load_dotenv
 from playwright.sync_api import Page, expect
 
+from pages.cart_page import CartPage
 from pages.catalog_page import CatalogPage
 from pages.product_page import ProductPage
 
@@ -15,24 +16,7 @@ logger = logging.getLogger(__name__)
 
 SEARCH_TERM = "Pliers"
 MISSING_PRODUCT_QUERY = "zzzz-no-such-product"
-
-
-def _open_first_catalog_product(page: Page) -> str:
-    """Open the first product in the test catalog and return its name."""
-    page.goto(os.environ["BASE_URL_UI"])
-    card_title = page.locator('[data-test="product-name"]').first
-    product_name = card_title.inner_text().strip()
-    logger.info("Open product %r", product_name)
-    card_title.click()
-    return product_name
-
-
-def _open_cart(page: Page) -> None:
-    """Open the cart from the header."""
-    logger.info("Open the cart")
-    page.locator('[data-test="nav-cart"]').click()
-    expect(page.locator('[data-test="product-title"]').first).to_be_visible()
-    
+   
 
 def _parse_price(text: str) -> Decimal:
     """Convert a displayed price such as $9.50 to a decimal number."""
@@ -90,14 +74,11 @@ def test_reset_search_restores_products(page: Page) -> None:
 
 def test_sort_products_by_price_desc(page: Page) -> None:
     """Display products in descending numeric price order."""
-    page.goto(os.environ["BASE_URL_UI"])
-    logger.info("Sort products by price from high to low")
-    page.locator('[data-test="sort"]').select_option("price,desc")
-
-    results = page.locator('[data-test="sorting_completed"]')
-    expect(results).to_be_visible()
-
-    price_texts = results.locator('[data-test="product-price"]').all_text_contents()
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.sort_by_price_desc()
+    
+    price_texts = catalog.product_price_locator.all_text_contents()
     prices = [_parse_price(text) for text in price_texts]
     logger.info("Read %d prices from the sorted results", len(prices))
 
@@ -109,29 +90,37 @@ def test_sort_products_by_price_desc(page: Page) -> None:
 
 def test_user_can_add_product_to_cart(page: Page) -> None:
     """Put the selected product in the cart with quantity one."""
-    expected_name = _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    expected_name = catalog.open_first_product()
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
 
-    cart_titles = page.locator('[data-test="product-title"]')
-    expect(cart_titles).to_have_count(1)
-    expect(cart_titles).to_have_text(expected_name)
-    expect(page.locator('[data-test="product-quantity"]')).to_have_value("1")
+    expect(cart.product_titles_locator).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_text(expected_name)
+    expect(cart.product_quantity_locator).to_have_value("1")
 
 
 def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     """Update the line total when the product quantity changes from one to two."""
-    _open_first_catalog_product(page)
-    detail_price = page.locator('[data-test="unit-price"]')
-    unit_price = _parse_price(detail_price.inner_text())
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.open_first_product()
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    unit_price = _parse_price(product.unit_price_locator.inner_text())
+    
+    cart = CartPage(page)
+    cart.open_cart()
 
-    quantity = page.locator('[data-test="product-quantity"]')
-    cart_unit_price = page.locator('[data-test="product-price"]')
-    line_total = page.locator('[data-test="line-price"]')
+    quantity = cart.product_quantity_locator
+    cart_unit_price = cart.product_price_locator
+    line_total = cart.line_price_locator
 
     expect(quantity).to_have_value("1")
     expect(cart_unit_price).to_have_text(f"${unit_price:,.2f}")
@@ -141,41 +130,44 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     expected_total = unit_price * new_quantity
     logger.info("Set quantity to %d; expect $%s", new_quantity, expected_total)
 
-    quantity.fill(str(new_quantity))
-    quantity.press("Tab")
+    cart.change_quantity(new_quantity)
     expect(line_total).to_have_text(f"${expected_total:,.2f}")
 
 
 def test_removing_last_product_empties_cart(page: Page) -> None:
     """Show the empty-cart message after removing the only product."""
-    _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.open_first_product()
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
 
-    cart_titles = page.locator('[data-test="product-title"]')
-    expect(cart_titles).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_count(1)
 
-    logger.info("Remove the only product from the cart")
-    page.locator("app-cart tbody a.btn-danger").click()
+    cart.remove_product_from_cart()
 
-    expect(cart_titles).to_have_count(0)
-    empty_cart = page.get_by_text(
-        "The cart is empty. Nothing to display.", exact=True
-    )
-    expect(empty_cart).to_be_visible()
+    expect(cart.product_titles_locator).to_have_count(0)
+    expect(cart.empty_cart_message).to_be_visible()
 
 
 def test_cart_keeps_product_after_reload(page: Page) -> None:
     """Verifying that an item does not disappear from
     the cart after the page is reloaded"""
-    product_name = _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    product_name = catalog.open_first_product()
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
     
     page.reload()
-    cart_titles = page.locator('[data-test="product-title"]')
-    expect(cart_titles).to_have_count(1)
-    expect(cart_titles).to_have_text(product_name)
-    expect(page.locator('[data-test="product-quantity"]')).to_have_value("1")
+    expect(cart.product_titles_locator).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_text(product_name)
+    expect(cart.product_quantity_locator).to_have_value("1")
