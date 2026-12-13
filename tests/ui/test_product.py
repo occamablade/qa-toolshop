@@ -7,18 +7,13 @@ from decimal import Decimal
 from dotenv import load_dotenv
 from playwright.sync_api import Page, expect
 
+from pages.catalog_page import CatalogPage
+
 load_dotenv()
 logger = logging.getLogger(__name__)
 
 SEARCH_TERM = "Pliers"
 MISSING_PRODUCT_QUERY = "zzzz-no-such-product"
-
-
-def _submit_search(page: Page, query: str) -> None:
-    """Search the catalog for the supplied query."""
-    logger.info("Search the catalog for %r", query)
-    page.get_by_placeholder("Search").fill(query)
-    page.get_by_role("button", name="Search", exact=True).click()
 
 
 def _open_first_catalog_product(page: Page) -> str:
@@ -47,13 +42,13 @@ def _parse_price(text: str) -> Decimal:
 
 def test_user_can_find_product_by_name(page: Page) -> None:
     """Show matching products and open the selected result."""
-    page.goto(os.environ["BASE_URL_UI"])
-    _submit_search(page, SEARCH_TERM)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.search(SEARCH_TERM)
 
-    results = page.locator('[data-test="search_completed"]')
-    expect(results).to_be_visible()
+    expect(catalog.search_completed_locator).to_be_visible()
 
-    product_titles = results.locator('[data-test="product-name"]')
+    product_titles = catalog.product_titles_locator
     names = [name.strip() for name in product_titles.all_text_contents()]
     logger.info("Read %d product names from the search results", len(names))
     assert names, "Search returned no products"
@@ -74,27 +69,24 @@ def test_user_can_find_product_by_name(page: Page) -> None:
 
 def test_search_shows_no_results(page: Page) -> None:
     """Show an empty-results message when no product matches the search."""
-    page.goto(os.environ["BASE_URL_UI"])
-    _submit_search(page, MISSING_PRODUCT_QUERY)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.search(MISSING_PRODUCT_QUERY)
 
-    no_results = page.locator('[data-test="no-results"]')
-    expect(no_results).to_be_visible()
+    expect(catalog.no_results_locator).to_be_visible()
 
 
 def test_reset_search_restores_products(page: Page) -> None:
     """Restore catalog products after resetting a search with no matches."""
-    page.goto(os.environ["BASE_URL_UI"])
-    _submit_search(page, MISSING_PRODUCT_QUERY)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.search(MISSING_PRODUCT_QUERY)
 
-    no_results = page.locator('[data-test="no-results"]')
-    expect(no_results).to_be_visible()
+    expect(catalog.no_results_locator).to_be_visible()
+    catalog.reset_search()
 
-    logger.info("Reset the search")
-    page.locator('[data-test="search-reset"]').click()
-
-    product_titles = page.locator('[data-test="product-name"]')
-    expect(product_titles.first).to_be_visible()
-    expect(no_results).to_be_hidden()
+    expect(catalog.product_titles_locator.first).to_be_visible()
+    expect(catalog.no_results_locator).to_be_hidden()
 
 
 def test_sort_products_by_price_desc(page: Page) -> None:
