@@ -139,8 +139,7 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     expected_total = unit_price * new_quantity
     logger.info("Set quantity to %d; expect $%s", new_quantity, expected_total)
 
-    quantity.fill(str(new_quantity))
-    quantity.press("Tab")
+    cart.change_quantity(new_quantity)
     expect(line_total).to_have_text(f"${expected_total:,.2f}")
 
 
@@ -156,14 +155,10 @@ def test_removing_last_product_empties_cart(page: Page) -> None:
 
     expect(cart.product_titles_locator).to_have_count(1)
 
-    logger.info("Remove the only product from the cart")
-    page.locator("app-cart tbody a.btn-danger").click()
+    cart.remove_product_from_cart()
 
     expect(cart.product_titles_locator).to_have_count(0)
-    empty_cart = page.get_by_text(
-        "The cart is empty. Nothing to display.", exact=True
-    )
-    expect(empty_cart).to_be_visible()
+    expect(cart.empty_cart_message).to_be_visible()
 
 
 def test_cart_keeps_product_after_reload(page: Page) -> None:
