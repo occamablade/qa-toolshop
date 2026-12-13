@@ -14,6 +14,6 @@ class ProductPage:
 
     def add_product_to_cart(self) -> None:
         """Add the current product to cart."""
-        logger.info("Add the product and open the cart")
+        logger.info("Add the product to cart")
         self.add_product_to_cart_locator.click()
         expect(self.page.get_by_role("alert")).to_contain_text("Product added to shopping cart.")

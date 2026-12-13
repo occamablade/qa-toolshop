@@ -28,7 +28,7 @@ def _open_first_catalog_product(page: Page) -> str:
 
 
 def _open_cart(page: Page) -> None:
-    """Add the current product and open the cart from the header."""
+    """Open the cart from the header."""
     logger.info("Open the cart")
     page.locator('[data-test="nav-cart"]').click()
     expect(page.locator('[data-test="product-title"]').first).to_be_visible()
