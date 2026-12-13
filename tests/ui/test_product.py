@@ -18,14 +18,14 @@ SEARCH_TERM = "Pliers"
 MISSING_PRODUCT_QUERY = "zzzz-no-such-product"
 
 
-def _open_first_catalog_product(page: Page) -> str:
-    """Open the first product in the test catalog and return its name."""
-    page.goto(os.environ["BASE_URL_UI"])
-    card_title = page.locator('[data-test="product-name"]').first
-    product_name = card_title.inner_text().strip()
-    logger.info("Open product %r", product_name)
-    card_title.click()
-    return product_name
+# def _open_first_catalog_product(page: Page) -> str:
+#     """Open the first product in the test catalog and return its name."""
+#     page.goto(os.environ["BASE_URL_UI"])
+#     card_title = page.locator('[data-test="product-name"]').first
+#     product_name = card_title.inner_text().strip()
+#     logger.info("Open product %r", product_name)
+#     card_title.click()
+#     return product_name
    
 
 def _parse_price(text: str) -> Decimal:
@@ -84,14 +84,11 @@ def test_reset_search_restores_products(page: Page) -> None:
 
 def test_sort_products_by_price_desc(page: Page) -> None:
     """Display products in descending numeric price order."""
-    page.goto(os.environ["BASE_URL_UI"])
-    logger.info("Sort products by price from high to low")
-    page.locator('[data-test="sort"]').select_option("price,desc")
-
-    results = page.locator('[data-test="sorting_completed"]')
-    expect(results).to_be_visible()
-
-    price_texts = results.locator('[data-test="product-price"]').all_text_contents()
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.sort_by_price_desc()
+    
+    price_texts = catalog.product_price_locator.all_text_contents()
     prices = [_parse_price(text) for text in price_texts]
     logger.info("Read %d prices from the sorted results", len(prices))
 
@@ -103,7 +100,10 @@ def test_sort_products_by_price_desc(page: Page) -> None:
 
 def test_user_can_add_product_to_cart(page: Page) -> None:
     """Put the selected product in the cart with quantity one."""
-    expected_name = _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    expected_name = catalog.open_first_product()
+    
     product = ProductPage(page)
     product.add_product_to_cart()
     
@@ -117,7 +117,10 @@ def test_user_can_add_product_to_cart(page: Page) -> None:
 
 def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     """Update the line total when the product quantity changes from one to two."""
-    _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.open_first_product()
+    
     detail_price = page.locator('[data-test="unit-price"]')
     unit_price = _parse_price(detail_price.inner_text())
     
@@ -145,7 +148,9 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
 
 def test_removing_last_product_empties_cart(page: Page) -> None:
     """Show the empty-cart message after removing the only product."""
-    _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.open_first_product()
     
     product = ProductPage(page)
     product.add_product_to_cart()
@@ -164,7 +169,9 @@ def test_removing_last_product_empties_cart(page: Page) -> None:
 def test_cart_keeps_product_after_reload(page: Page) -> None:
     """Verifying that an item does not disappear from
     the cart after the page is reloaded"""
-    product_name = _open_first_catalog_product(page)
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    product_name = catalog.open_first_product()
     
     product = ProductPage(page)
     product.add_product_to_cart()

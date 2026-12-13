@@ -1,6 +1,6 @@
 import logging
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 logger = logging.getLogger(__name__)
 
@@ -15,10 +15,21 @@ class CatalogPage:
         self.search_result_titles = self.search_completed_locator.locator(
             '[data-test="product-name"]'
         )
+        self.sort_by_locator = page.locator('[data-test="sort"]')
+        self.sort_completed_locator = page.locator('[data-test="sorting_completed"]')
+        self.product_price_locator = page.locator('[data-test="product-price"]')
     
     def open(self, base_url: str) -> None:
         """Open the catalog."""
         self.page.goto(base_url)
+    
+    def open_first_product(self) -> str:
+        """Open the first product in the test catalog and return its name."""
+        card_title = self.product_titles_locator.first
+        product_name = card_title.inner_text().strip()
+        logger.info("Open product %r", product_name)
+        card_title.click()
+        return product_name
     
     def search(self, query: str) -> None:
         """Search the catalog for the supplied query."""
@@ -30,3 +41,9 @@ class CatalogPage:
         """Reset the search."""
         logger.info("Reset the search")
         self.reset_search_locator.click()
+
+    def sort_by_price_desc(self) -> None:
+        """Sort by price desc."""
+        logger.info("Sort products by price from high to low")
+        self.sort_by_locator.select_option("price,desc")
+        expect(self.sort_completed_locator).to_be_visible()
