@@ -7,6 +7,7 @@ from decimal import Decimal
 from dotenv import load_dotenv
 from playwright.sync_api import Page, expect
 
+from pages.cart_page import CartPage
 from pages.catalog_page import CatalogPage
 from pages.product_page import ProductPage
 
@@ -25,14 +26,7 @@ def _open_first_catalog_product(page: Page) -> str:
     logger.info("Open product %r", product_name)
     card_title.click()
     return product_name
-
-
-def _open_cart(page: Page) -> None:
-    """Open the cart from the header."""
-    logger.info("Open the cart")
-    page.locator('[data-test="nav-cart"]').click()
-    expect(page.locator('[data-test="product-title"]').first).to_be_visible()
-    
+   
 
 def _parse_price(text: str) -> Decimal:
     """Convert a displayed price such as $9.50 to a decimal number."""
@@ -112,7 +106,9 @@ def test_user_can_add_product_to_cart(page: Page) -> None:
     expected_name = _open_first_catalog_product(page)
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
 
     cart_titles = page.locator('[data-test="product-title"]')
     expect(cart_titles).to_have_count(1)
@@ -125,9 +121,12 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
     _open_first_catalog_product(page)
     detail_price = page.locator('[data-test="unit-price"]')
     unit_price = _parse_price(detail_price.inner_text())
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
 
     quantity = page.locator('[data-test="product-quantity"]')
     cart_unit_price = page.locator('[data-test="product-price"]')
@@ -149,9 +148,12 @@ def test_cart_recalculates_line_total_when_quantity_changes(page: Page) -> None:
 def test_removing_last_product_empties_cart(page: Page) -> None:
     """Show the empty-cart message after removing the only product."""
     _open_first_catalog_product(page)
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
 
     cart_titles = page.locator('[data-test="product-title"]')
     expect(cart_titles).to_have_count(1)
@@ -170,9 +172,12 @@ def test_cart_keeps_product_after_reload(page: Page) -> None:
     """Verifying that an item does not disappear from
     the cart after the page is reloaded"""
     product_name = _open_first_catalog_product(page)
+    
     product = ProductPage(page)
     product.add_product_to_cart()
-    _open_cart(page)
+    
+    cart = CartPage(page)
+    cart.open_cart()
     
     page.reload()
     cart_titles = page.locator('[data-test="product-title"]')
