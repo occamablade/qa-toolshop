@@ -138,7 +138,7 @@ def test_removing_last_product_empties_cart(page: Page) -> None:
     """Show the empty-cart message after removing the only product."""
     catalog = CatalogPage(page)
     catalog.open(os.environ["BASE_URL_UI"])
-    catalog.open_first_product()
+    product_name = catalog.open_first_product()
     
     product = ProductPage(page)
     product.add_product_to_cart()
@@ -148,7 +148,7 @@ def test_removing_last_product_empties_cart(page: Page) -> None:
 
     expect(cart.product_titles_locator).to_have_count(1)
 
-    cart.remove_product_from_cart()
+    cart.remove_product_from_cart(product_name)
 
     expect(cart.product_titles_locator).to_have_count(0)
     expect(cart.empty_cart_message).to_be_visible()
@@ -171,3 +171,46 @@ def test_cart_keeps_product_after_reload(page: Page) -> None:
     expect(cart.product_titles_locator).to_have_count(1)
     expect(cart.product_titles_locator).to_have_text(product_name)
     expect(cart.product_quantity_locator).to_have_value("1")
+
+
+def test_cart_keeps_updated_quantity_after_reload(page: Page):
+    """Verify that the quantity of items in the cart
+     is preserved after a page reload."""
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    catalog.open_first_product()
+    
+    product = ProductPage(page)
+    product.add_product_to_cart()
+
+    cart = CartPage(page)
+    cart.open_cart()
+    cart.change_quantity(2)
+    
+    page.reload()
+    
+    expect(cart.product_quantity_locator).to_have_value("2")
+
+
+def test_delete_one_product_from_several(page: Page):
+    """Verify deleting one product from sereval in cart page"""
+    catalog = CatalogPage(page)
+    catalog.open(os.environ["BASE_URL_UI"])
+    
+    titles = catalog.product_titles_locator
+    expect(titles.nth(1)).to_be_visible()
+    products = ['Combination Pliers', 'Pliers']
+    logger.info("Product for add to cart: %s", products)
+    
+    for product in products:
+        catalog.open(os.environ["BASE_URL_UI"])
+        catalog.open_product(product)
+        product_page = ProductPage(page)
+        product_page.add_product_to_cart()
+    
+    cart = CartPage(page)
+    cart.open_cart()
+    expect(cart.product_titles_locator).to_have_count(2)
+    cart.remove_product_from_cart(products[0])
+    expect(cart.product_titles_locator).to_have_count(1)
+    expect(cart.product_titles_locator).to_have_text(products[1])

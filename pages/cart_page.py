@@ -15,6 +15,7 @@ class CartPage:
         self.line_price_locator = page.locator('[data-test="line-price"]')
         self.btn_delete_locator = page.locator("app-cart tbody a.btn-danger")
         
+        self.change_quantity_message = page.get_by_role("alert", name="Product quantity updated.", exact=True)
         self.empty_cart_message = page.get_by_text("The cart is empty. Nothing to display.", exact=True)
     
     def open_cart(self) -> None:
@@ -25,11 +26,15 @@ class CartPage:
     
     def change_quantity(self, new_quantity: int) -> None:
         """Change the product quantity."""
+        logger.info(f"Change quantity to {new_quantity}")
         self.product_quantity_locator.fill(str(new_quantity))
         self.product_quantity_locator.press("Tab")
+        expect(self.change_quantity_message).to_be_visible()
     
-    def remove_product_from_cart(self) -> None:
+    def remove_product_from_cart(self, name: str) -> None:
         """Remove the product from cart."""
-        logger.info("Remove product from the cart")
-        self.btn_delete_locator.click()
-    
+        logger.info(f"Remove product {name} from the cart")
+        title = self.page.get_by_text(name, exact=True)
+        row = self.page.locator("app-cart tbody tr").filter(has=title)
+        row.locator("a.btn-danger").click()
+        expect(self.page.get_by_text(name, exact=True)).not_to_be_visible()

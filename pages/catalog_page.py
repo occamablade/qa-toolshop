@@ -31,6 +31,12 @@ class CatalogPage:
         card_title.click()
         return product_name
     
+    def open_product(self, name: str):
+        """Open product for name."""
+        card_title = self.product_titles_locator.get_by_text(name, exact=True)
+        logger.info("Open product %r", name)
+        card_title.click()
+    
     def search(self, query: str) -> None:
         """Search the catalog for the supplied query."""
         logger.info("Search the catalog for %r", query)
