@@ -4,6 +4,7 @@ import pytest
 from dotenv import load_dotenv
 
 from schemas.cart import CartResponse
+from schemas.product import ProductsPageResponse
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -19,11 +20,16 @@ def test_create_cart(cart_client):
 
 def test_add_product_to_cart(client, cart_client, cart_id):
     """Verify that adding a product saves it in the cart with the requested quantity."""
-    list_response = client.list_products()
-    assert list_response.status_code == 200, list_response.text
-    product_id_ = list_response.json()["data"][0]["id"]
+    product_name = "Combination Pliers"
+    response = client.search_products(product_name)
+    assert response.status_code == 200, response.text
+    
+    results = ProductsPageResponse.model_validate(response.json(), strict=True)
+    matches = [product for product in results.data if product.name == product_name]
+    assert len(matches) == 1, f"Expected one match for {product_name!r}, got {len(matches)}"
+    product_id = matches[0].id
     quantity = 1
-    add_response = cart_client.add_product(cart_id, product_id_, quantity)
+    add_response = cart_client.add_product(cart_id, product_id, quantity)
     assert add_response.status_code == 200, add_response.text
     get_cart_response = cart_client.get_cart(cart_id)
     assert get_cart_response.status_code == 200, get_cart_response.text
@@ -32,7 +38,7 @@ def test_add_product_to_cart(client, cart_client, cart_id):
     )
     assert len(cart.cart_items) == 1, cart.cart_items
     item = cart.cart_items[0]
-    assert item.product_id == product_id_
+    assert item.product_id == product_id
     assert item.quantity == quantity
 
 
@@ -46,9 +52,5 @@ def test_add_product_with_invalid_quantity_returns_422(client, cart_client, cart
     assert add_response.status_code == 422, add_response.text
     assert "quantity" in add_response.json()["errors"]
     get_cart_response = cart_client.get_cart(cart_id)
-    # cart = CartResponse.model_validate(
-    #     get_cart_response.json(), strict=True
-    # )
-    # assert cart.cart_items == []
     assert get_cart_response.status_code == 200, get_cart_response.text
     assert get_cart_response.json()['cart_items'] == []

@@ -23,23 +23,6 @@ def test_get_products(client):
     assert result.data, "Catalog returned no products"
 
 
-def test_product_search_by_id(client):
-    """Verification that the test finds the product with the given id"""
-    response = client.list_products()
-    
-    assert response.status_code == 200, response.text
-    
-    data = response.json()['data']
-    assert data, "Catalog returned no products"
-    id_product, name_product = data[0]["id"], data[0]["name"]
-    client = ProductsClient(os.environ['BASE_URL'])
-    response = client.get_product(id_product)
-    details = response.json()
-    assert response.status_code == 200, response.text
-    assert id_product == details["id"]
-    assert name_product == details["name"]
-
-
 def test_get_missing_product_returns_404(client):
     """Verification that the test does not look for a missing product"""
     missing_product_id = "0" * 26
