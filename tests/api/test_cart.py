@@ -1,0 +1,54 @@
+import logging
+
+import pytest
+from dotenv import load_dotenv
+
+from schemas.cart import CartResponse
+
+load_dotenv()
+logger = logging.getLogger(__name__)
+
+def test_create_cart(cart_client):
+    """Verify that creating a cart returns a non-empty cart ID."""
+    response = cart_client.create_cart()
+    assert response.status_code == 201, response.text
+    
+    cart_id = response.json().get("id")
+    assert isinstance(cart_id, str) and cart_id.strip(), response.text
+
+
+def test_add_product_to_cart(client, cart_client, cart_id):
+    """Verify that adding a product saves it in the cart with the requested quantity."""
+    list_response = client.list_products()
+    assert list_response.status_code == 200, list_response.text
+    product_id_ = list_response.json()["data"][0]["id"]
+    quantity = 1
+    add_response = cart_client.add_product(cart_id, product_id_, quantity)
+    assert add_response.status_code == 200, add_response.text
+    get_cart_response = cart_client.get_cart(cart_id)
+    assert get_cart_response.status_code == 200, get_cart_response.text
+    cart = CartResponse.model_validate(
+        get_cart_response.json(), strict=True
+    )
+    assert len(cart.cart_items) == 1, cart.cart_items
+    item = cart.cart_items[0]
+    assert item.product_id == product_id_
+    assert item.quantity == quantity
+
+
+@pytest.mark.parametrize('quantity', [0, 100])
+def test_add_product_with_invalid_quantity_returns_422(client, cart_client, cart_id, quantity):
+    """Verify that out-of-range quantities return HTTP 422 with a quantity error."""
+    list_response = client.list_products()
+    assert list_response.status_code == 200, list_response.text
+    product_id = list_response.json()["data"][0]["id"]
+    add_response = cart_client.add_product(cart_id, product_id, quantity)
+    assert add_response.status_code == 422, add_response.text
+    assert "quantity" in add_response.json()["errors"]
+    get_cart_response = cart_client.get_cart(cart_id)
+    # cart = CartResponse.model_validate(
+    #     get_cart_response.json(), strict=True
+    # )
+    # assert cart.cart_items == []
+    assert get_cart_response.status_code == 200, get_cart_response.text
+    assert get_cart_response.json()['cart_items'] == []
