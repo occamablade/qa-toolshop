@@ -24,3 +24,12 @@ class ProductsClient:
             f"{self.base_url}/products/{product_id}",
             timeout=5
         )
+    
+    def search_products(self, query: str) -> requests.Response:
+        """Search products by query"""
+        return requests.get(
+            f"{self.base_url}/products/search",
+            timeout=5,
+            params={"q": query},
+        )
+    
