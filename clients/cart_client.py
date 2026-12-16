@@ -30,3 +30,19 @@ class CartClient:
             timeout=5
         )
     
+    def change_quantity(self, cart_id: str, product_id: str, quantity: int) -> requests.Response:
+        """Change the quantity of a product by its ID."""
+        return requests.put(
+            f"{self.base_url}/carts/{cart_id}/product/quantity",
+            json={"product_id": product_id, "quantity": quantity},
+            headers={"Accept": "application/json"},
+            timeout=5
+        )
+    
+    def delete_cart(self, cart_id: str) -> requests.Response:
+        """Delete a cart by its ID."""
+        return requests.delete(
+            f"{self.base_url}/carts/{cart_id}",
+            timeout=5
+        )
+    
