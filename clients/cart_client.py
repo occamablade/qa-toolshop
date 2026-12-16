@@ -46,3 +46,10 @@ class CartClient:
             timeout=5
         )
     
+    def remove_product(self, cart_id: str, product_id: str) -> requests.Response:
+        """Remove a product by its ID."""
+        """Delete a cart by its ID."""
+        return requests.delete(
+            f"{self.base_url}/carts/{cart_id}/product/{product_id}",
+            timeout=5
+        )
