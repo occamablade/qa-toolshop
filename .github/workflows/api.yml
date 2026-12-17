@@ -1,0 +1,94 @@
+name: API checks
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Test suite to run
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - api
+          - ui
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'api'
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build the test image
+        run: docker build -t qa-toolshop-api .
+
+      - name: Start and seed Toolshop
+        env:
+          SPRINT: sprint5
+        run: bash scripts/start-toolshop.sh api
+
+      - name: Run API tests
+        env:
+          TOOLSHOP_NETWORK: toolshop_default
+        run: |
+          mkdir -p reports
+          docker compose -f compose.test.yml run --rm api-tests
+
+      - name: Upload API test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-report
+          path: reports/api.xml
+          if-no-files-found: warn
+
+  ui:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.suite == 'all' || inputs.suite == 'ui'
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Start and seed Toolshop
+        env:
+          SPRINT: sprint5
+        run: bash scripts/start-toolshop.sh ui
+
+      - name: Set up Python for UI tests
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Chromium and test dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Run UI tests
+        env:
+          BASE_URL_UI: http://localhost:4200
+        run: >-
+          python -m pytest tests/ui -q
+          --junitxml=reports/ui.xml
+          --tracing=retain-on-failure
+          --output=reports/playwright
+
+      - name: Upload UI test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-report
+          path: |
+            reports/ui.xml
+            reports/playwright/**/trace.zip
+          if-no-files-found: warn
