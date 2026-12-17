@@ -20,7 +20,7 @@ jobs:
       - name: Start and seed Toolshop
         env:
           SPRINT: sprint5
-        run: bash scripts/start-toolshop.sh
+        run: bash scripts/start-toolshop.sh api
 
       - name: Run API tests
         env:
@@ -48,7 +48,7 @@ jobs:
       - name: Start and seed Toolshop
         env:
           SPRINT: sprint5
-        run: bash scripts/start-toolshop.sh
+        run: bash scripts/start-toolshop.sh ui
 
       - name: Set up Python for UI tests
         uses: actions/setup-python@v6
