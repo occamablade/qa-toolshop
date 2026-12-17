@@ -37,7 +37,9 @@ jobs:
       - name: Run API tests
         env:
           TOOLSHOP_NETWORK: toolshop_default
-        run: docker compose -f compose.test.yml run --rm api-tests
+        run: |
+          mkdir -p reports
+          docker compose -f compose.test.yml run --rm api-tests
 
       - name: Upload API test report
         if: always()
