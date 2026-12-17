@@ -1,4 +1,14 @@
 # Toolshop QA Automation
+[![CI](https://img.shields.io/github/actions/workflow/status/occamablade/qa-toolshop/api.yml?branch=master&event=push&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/occamablade/qa-toolshop/actions/workflows/api.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge)
+![requests](https://img.shields.io/badge/requests-34495E?style=for-the-badge)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+
+[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/vanyshqa)
+[![Gmail](https://img.shields.io/badge/Gmail-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:bezborodnikov18@gmail.com)
 
 Automated API and browser tests for [Toolshop Sprint 5](https://github.com/testsmith-io/practice-software-testing), a practice e-commerce application. The suite covers the product catalog, search, and shopping cart. This repository contains the tests; Toolshop runs separately.
 
@@ -119,19 +129,61 @@ To stop Toolshop, run the following in the **upstream** `practice-software-testi
 docker compose -f docker-compose.prod.yml down
 ```
 
+## Run API tests in Docker
+
+Start and seed Toolshop as described above. Then, from the `qa-toolshop` root, run `docker network ls` to find the running Toolshop project's network. Replace `practice-software-testing_default` below if your network has a different name.
+
+**Windows (PowerShell)**
+
+```powershell
+$env:TOOLSHOP_NETWORK = "practice-software-testing_default"
+docker compose -f compose.test.yml run --build --rm api-tests
+```
+
+**macOS / Linux**
+
+```sh
+export TOOLSHOP_NETWORK=practice-software-testing_default
+docker compose -f compose.test.yml run --build --rm api-tests
+```
+
+The test container joins Toolshop's existing network and reaches the API at `http://web`. No local Python environment or browser is needed for this run. The JUnit report is saved to `reports/api.xml`.
+
+## Continuous integration
+
+The [GitHub Actions workflow](https://github.com/occamablade/qa-toolshop/actions/workflows/api.yml) runs both suites on push. The API and UI jobs run independently, each against its own freshly seeded Toolshop instance. The API job runs pytest in Docker; the UI job runs Playwright with Chromium on the runner.
+
+To run a specific suite, open the workflow, click **Run workflow**, and select `all`, `api`, or `ui`.
+
+On the workflow run's **Summary** page, open **Artifacts** to download the results:
+
+- `api-test-report`: JUnit XML for the API suite.
+- `ui-test-report`: JUnit XML for the UI suite and Playwright traces for failed browser tests, when available.
+
 ## Repository layout
 
 ```text
 qa-toolshop/
-├── clients/          # HTTP clients for the catalog and cart
-├── pages/            # Playwright Page Objects
-├── schemas/          # Pydantic response models
+├── .github/
+│   └── workflows/
+│       └── api.yml              # CI workflow with separate API and UI jobs
+├── clients/                     # HTTP clients for the catalog and cart
+├── pages/                       # Playwright Page Objects
+├── schemas/                     # Pydantic response models
+├── scripts/
+│   └── start-toolshop.sh        # Starts Toolshop and seeds the test database in CI
 ├── tests/
-│   ├── api/          # API tests and fixtures
-│   ├── ui/           # Browser tests
-│   └── helpers.py    # Finds available products across catalog pages
-├── pytest.ini        # pytest logging configuration
-└── requirements.txt
+│   ├── api/                     # API tests and pytest fixtures
+│   ├── ui/                      # Browser tests
+│   └── helpers.py               # Finds in-stock products across catalog pages
+├── .dockerignore
+├── .env.example                 # Local API and UI URLs
+├── .gitignore
+├── compose.test.yml             # Runs API tests on the Toolshop Docker network
+├── Dockerfile                   # Builds the API test runner image
+├── pytest.ini                   # pytest logging configuration
+├── README.md
+└── requirements.txt            # Python test dependencies
 ```
 
 HTTP clients and Page Objects encapsulate interactions. The tests keep their assertions visible, and API responses are validated with strict Pydantic models where the tests rely on response types.
