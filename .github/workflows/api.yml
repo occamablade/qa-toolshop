@@ -17,5 +17,18 @@ jobs:
       - name: Build the test image
         run: docker build -t qa-toolshop-api .
 
-      - name: Collect API tests
-        run: docker run --rm qa-toolshop-api python -m pytest tests/api --collect-only -q
+      - name: Start and seed Toolshop
+        env:
+          SPRINT: sprint5
+        run: |
+          git clone --depth 1 https://github.com/testsmith-io/practice-software-testing.git "$RUNNER_TEMP/toolshop"
+          cd "$RUNNER_TEMP/toolshop"
+          docker compose -p toolshop -f docker-compose.prod.yml up --pull missing -d mariadb laravel-api web
+          timeout 90s bash -c 'until docker compose -p toolshop -f docker-compose.prod.yml exec -T laravel-api php artisan db:show; do sleep 2; done'
+          docker compose -p toolshop -f docker-compose.prod.yml exec -T laravel-api php artisan migrate:fresh --seed --force
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 http://localhost:8091/products > /dev/null
+
+      - name: Run API tests
+        env:
+          TOOLSHOP_NETWORK: toolshop_default
+        run: docker compose -f compose.test.yml run --rm api-tests
