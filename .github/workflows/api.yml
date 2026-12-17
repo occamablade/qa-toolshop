@@ -37,6 +37,19 @@ jobs:
           path: reports/api.xml
           if-no-files-found: warn
 
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Start and seed Toolshop
+        env:
+          SPRINT: sprint5
+        run: bash scripts/start-toolshop.sh
+
       - name: Set up Python for UI tests
         uses: actions/setup-python@v6
         with:
