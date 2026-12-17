@@ -1,0 +1,16 @@
+services:
+  api-tests:
+    build: .
+    image: qa-toolshop-api
+    command: [ "python", "-m", "pytest", "tests/api", "-q", "--junitxml=/reports/api.xml" ]
+    volumes:
+      - ./reports:/reports
+    environment:
+      BASE_URL: http://web
+    networks:
+      - toolshop
+
+networks:
+  toolshop:
+    external: true
+    name: ${TOOLSHOP_NETWORK:?Set TOOLSHOP_NETWORK to the running Toolshop network}
