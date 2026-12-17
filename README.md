@@ -76,14 +76,30 @@ If Chromium reports missing system libraries on a supported Linux distribution, 
 
 ### 3. Configure the test URLs
 
-Create a `.env` file in the **`qa-toolshop` root**, next to `pytest.ini`. This is separate from the upstream Toolshop `.env`.
+From the `qa-toolshop` root (the directory containing `pytest.ini`), copy `.env.example` to `.env`. If you already have a `.env` file, keep it and check the values below instead of overwriting it.
+
+**Windows (PowerShell)**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux**
+
+```sh
+cp .env.example .env
+```
+
+The template already contains the URLs for the default local Toolshop setup:
 
 ```dotenv
 BASE_URL=http://localhost:8091
 BASE_URL_UI=http://localhost:4200
 ```
 
-Point these variables only at a test instance: the suites create, change, and delete shopping carts.
+`BASE_URL` is used by the API tests. `BASE_URL_UI` is the address the browser opens for the UI tests. Edit `.env` only if your test instance uses different addresses. Point the tests at a dedicated test instance: they create, update, and delete shopping carts.
+
+Commit `.env.example` to Git and keep `.env` ignored. This file is separate from the `.env` in the upstream Toolshop repository.
 
 ### 4. Run the tests
 
