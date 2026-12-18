@@ -1,4 +1,5 @@
 .venv/
+.venv-load/
 .env
 .idea/
 __pycache__/
