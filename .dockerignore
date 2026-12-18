@@ -1,6 +1,7 @@
 .git
 .venv/
 .venv-check/
+.venv-load/
 .env
 __pycache__/
 .pytest_cache/
