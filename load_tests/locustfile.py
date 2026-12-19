@@ -1,4 +1,3 @@
-from idlelib import query
 
 from locust import HttpUser, between, task
 

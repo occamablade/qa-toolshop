@@ -150,6 +150,19 @@ docker compose -f compose.test.yml run --build --rm api-tests
 
 The test container joins Toolshop's existing network and reaches the API at `http://web`. No local Python environment or browser is needed for this run. The JUnit report is saved to `reports/api.xml`.
 
+### Local load test (Locust)
+
+Start the local Toolshop stack, then run these commands from the repository root in PowerShell:
+
+```powershell
+py -3.11 -m venv .venv-load
+.\.venv-load\Scripts\python.exe -m pip install -r requirements-load.txt
+New-Item -ItemType Directory -Force reports | Out-Null
+.\.venv-load\Scripts\locust.exe -f load_tests/locustfile.py --host http://localhost:8091 --headless -u 5 -r 1 -t 60s --html reports/locust.html
+```
+
+Open `reports/locust.html` to review request counts, failures, and response-time percentiles for the catalog and product search. This is a local smoke run for the load scenario, not a capacity test or a CI gate.
+
 ## Continuous integration
 
 The [GitHub Actions workflow](https://github.com/occamablade/qa-toolshop/actions/workflows/api.yml) runs both suites on push. The API and UI jobs run independently, each against its own freshly seeded Toolshop instance. The API job runs pytest in Docker; the UI job runs Playwright with Chromium on the runner.
