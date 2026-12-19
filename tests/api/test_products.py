@@ -1,10 +1,8 @@
 import logging
-import os
 
 import pytest
 from dotenv import load_dotenv
 
-from clients.product_client import ProductsClient
 from schemas.product import ProductsPageResponse, ProductSummary
 
 logger = logging.getLogger(__name__)

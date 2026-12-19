@@ -16,12 +16,13 @@ Automated API and browser tests for [Toolshop Sprint 5](https://github.com/tests
 
 ## Test coverage
 
-| Suite | Scenarios |
-| :--- | :--- |
-| [API: catalog](tests/api/test_products.py) | Product list and response types; product details match the catalog; missing product returns `404`; pagination has no duplicate or overlapping IDs; search returns relevant results or an empty list. |
-| [API: cart](tests/api/test_cart.py) | Create a cart; add an in-stock item; update and read back quantity; reject out-of-range quantities without adding an item; remove one of two items; delete a cart and verify it is no longer available. |
-| [UI: catalog](tests/ui/test_product.py) | Search by name and open a matching product; handle no results; reset search; sort by descending price. |
-| [UI: cart](tests/ui/test_product.py) | Add and remove items; recalculate a line total; preserve items and updated quantity after reload; remove one item while keeping the other. |
+| Suite                                           | Scenarios |
+|:------------------------------------------------| :--- |
+| [API: catalog](tests/api/test_products.py)      | Product list and response types; product details match the catalog; missing product returns `404`; pagination has no duplicate or overlapping IDs; search returns relevant results or an empty list. |
+| [API: cart](tests/api/test_cart.py)             | Create a cart; add an in-stock item; update and read back quantity; reject out-of-range quantities without adding an item; remove one of two items; delete a cart and verify it is no longer available. |
+| [API: async cart](tests/api/test_async_cart.py) |Async cart isolation: verifies that concurrent updates to two carts preserve each cart's own quantity|
+| [UI: catalog](tests/ui/test_product.py)         | Search by name and open a matching product; handle no results; reset search; sort by descending price. |
+| [UI: cart](tests/ui/test_product.py)            | Add and remove items; recalculate a line total; preserve items and updated quantity after reload; remove one item while keeping the other. |
 
 Cart tests read the resulting state after a change instead of checking only the status of the write request. API fixtures create a fresh cart per test and clean it up afterward. Tests that need available products select them from the catalog rather than relying on hardcoded IDs.
 
